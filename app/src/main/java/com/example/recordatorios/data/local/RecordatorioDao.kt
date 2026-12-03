@@ -5,7 +5,6 @@ import androidx.room.Insert
 import androidx.room.Update
 import androidx.room.Delete
 import androidx.room.Query
-import com.example.recordatorios.model.EstadoRecordatorio
 import kotlinx.coroutines.flow.Flow
 
 // Operaciones de lectura y escritura sobre la tabla de recordatorios
@@ -26,7 +25,7 @@ interface RecordatorioDao {
 
     // Consulta reactiva filtrando por estado de la tarea
     @Query("SELECT * FROM recordatorios WHERE estado = :estado ORDER BY id DESC")
-    fun observarPorEstado(estado: EstadoRecordatorio): Flow<List<RecordatorioEntity>>
+    fun observarPorEstado(estado: String): Flow<List<RecordatorioEntity>>
 
     // Registros modificados o creados localmente que restan sincronizar
     @Query("SELECT * FROM recordatorios WHERE sync_status != 'SYNCED' ORDER BY fecha_creacion ASC")

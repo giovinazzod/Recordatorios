@@ -4,9 +4,6 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import com.example.recordatorios.model.Categoria
-import com.example.recordatorios.model.EstadoRecordatorio
-import com.example.recordatorios.model.Prioridad
 
 // Estado de sincronización de cada registro para la estrategia local-first
 enum class SyncStatus {
@@ -27,9 +24,9 @@ data class RecordatorioEntity(
     val remoteId: String? = null,
     val titulo: String,
     val descripcion: String? = null,
-    val categoria: Categoria,
-    val prioridad: Prioridad,
-    val estado: EstadoRecordatorio = EstadoRecordatorio.Pendiente,
+    val categoria: String,
+    val prioridad: String,
+    val estado: String = "Pendiente",
     @ColumnInfo(name = "fecha_creacion")
     val fechaCreacion: Long = System.currentTimeMillis(),
     @ColumnInfo(name = "sync_status")

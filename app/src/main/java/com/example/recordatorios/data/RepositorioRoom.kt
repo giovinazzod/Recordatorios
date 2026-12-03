@@ -22,7 +22,16 @@ class RepositorioRoom(
     }
 
     override suspend fun guardar(recordatorio: Recordatorio) {
-        val entidad = recordatorio.aEntity(syncStatus = SyncStatus.PENDING)
+        val existente = if (recordatorio.id > 0) {
+            dao.obtenerPorId(recordatorio.id)
+        } else {
+            null
+        }
+
+        val entidad = recordatorio.aEntity(
+            syncStatus = SyncStatus.PENDING,
+            remoteId = existente?.remoteId
+        )
 
         if (recordatorio.id == 0) {
             dao.insertar(entidad)
