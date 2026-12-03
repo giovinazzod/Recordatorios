@@ -41,6 +41,14 @@ class RepositorioRoom(
     }
 
     override suspend fun eliminar(recordatorio: Recordatorio) {
-        dao.eliminarPorId(recordatorio.id)
+        val existente = dao.obtenerPorId(recordatorio.id) ?: return
+
+        if (existente.remoteId == null) {
+            dao.eliminarPorId(existente.id)
+        } else {
+            dao.actualizar(
+                existente.copy(syncStatus = SyncStatus.PENDING_DELETE)
+            )
+        }
     }
 }

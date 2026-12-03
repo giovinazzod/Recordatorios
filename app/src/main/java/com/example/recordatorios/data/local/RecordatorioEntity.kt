@@ -9,6 +9,7 @@ import androidx.room.PrimaryKey
 enum class SyncStatus {
     SYNCED,
     PENDING,
+    PENDING_DELETE,
     ERROR
 }
 
