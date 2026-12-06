@@ -45,16 +45,17 @@ class RecordatoriosViewModel(
     private val _guardando = MutableStateFlow(false)
     val guardando: StateFlow<Boolean> = _guardando.asStateFlow()
 
-    init {
-        // Al crearse el ViewModel, inicia la carga automática de recordatorios
-        cargarRecordatorios()
-    }
-
     private val _estadoSincronizacion =
         MutableStateFlow(EstadoSincronizacion())
 
     val estadoSincronizacion: StateFlow<EstadoSincronizacion> =
         _estadoSincronizacion.asStateFlow()
+
+    init {
+        // Al crearse el ViewModel, inicia la carga automática de recordatorios
+        cargarRecordatorios()
+        sincronizarRecordatorios(forzar = false)
+    }
 
     /**
      * Carga los recordatorios observando el flujo del repositorio.
@@ -121,6 +122,10 @@ class RecordatoriosViewModel(
     fun setSincronizacionAutomatica(activa: Boolean) {
         viewModelScope.launch {
             preferenciasRepo.setSincronizacionAutomatica(activa)
+
+            if (activa) {
+                sincronizarRecordatorios(forzar = false)
+            }
         }
     }
 
@@ -149,6 +154,7 @@ class RecordatoriosViewModel(
                 descripcion = descripcion.ifBlank { null }
             )
             repositorio.guardar(nuevo)
+            sincronizarRecordatorios(forzar = false)
             _guardando.update { false }
             onExito()
         }
@@ -177,6 +183,7 @@ class RecordatoriosViewModel(
                     prioridad = prioridad
                 )
             )
+            sincronizarRecordatorios(forzar = false)
             onExito()
         }
     }
@@ -188,6 +195,7 @@ class RecordatoriosViewModel(
     ) {
         viewModelScope.launch {
             repositorio.eliminar(recordatorio)
+            sincronizarRecordatorios(forzar = false)
             onExito()
         }
     }
