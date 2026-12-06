@@ -7,5 +7,6 @@ package com.example.recordatorios.data.preferencias
 data class PreferenciasUsuario(
     val temaOscuro: Boolean = false,
     val ordenarPorPrioridad: Boolean = false,
-    val ocultarCompletados: Boolean = false
+    val ocultarCompletados: Boolean = false,
+    val sincronizacionAutomatica: Boolean = true
 )

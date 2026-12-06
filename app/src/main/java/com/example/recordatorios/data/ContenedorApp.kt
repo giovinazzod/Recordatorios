@@ -21,6 +21,9 @@ object ContenedorApp {
         val appContext = context.applicationContext
         baseDeDatos = crearBase(appContext)
         preferencias = PreferenciasDataStore(appContext)
-        repositorio = RepositorioRoom(baseDeDatos.recordatorioDao())
+        repositorio = RepositorioRoom(
+            dao = baseDeDatos.recordatorioDao(),
+            repositorioPreferencias = preferencias
+        )
     }
 }

@@ -108,6 +108,12 @@ class RecordatoriosViewModel(
         viewModelScope.launch { preferenciasRepo.setOcultarCompletados(activo) }
     }
 
+    fun setSincronizacionAutomatica(activa: Boolean) {
+        viewModelScope.launch {
+            preferenciasRepo.setSincronizacionAutomatica(activa)
+        }
+    }
+
     fun recargar() = cargarRecordatorios()
     fun simularVacio() = cargarRecordatorios(simularVacio = true)
     fun simularError() = cargarRecordatorios(simularError = true)

@@ -45,6 +45,7 @@ fun AppNavHost(
                 onTemaOscuroChange = { viewModel.setTemaOscuro(it) },
                 onOrdenarPrioridadChange = { viewModel.setOrdenarPorPrioridad(it) },
                 onOcultarCompletadosChange = { viewModel.setOcultarCompletados(it) },
+                onSincronizacionAutomaticaChange = { viewModel.setSincronizacionAutomatica(it) },
                 onCrearClick = { navController.navigate("creacion") },
                 onRecordatorioClick = { id -> navController.navigate("detalle/$id") },
                 onReintentar = { viewModel.recargar() },

@@ -52,6 +52,7 @@ fun PantallaListado(
     onTemaOscuroChange: (Boolean) -> Unit,
     onOrdenarPrioridadChange: (Boolean) -> Unit,
     onOcultarCompletadosChange: (Boolean) -> Unit,
+    onSincronizacionAutomaticaChange: (Boolean) -> Unit,
     onCrearClick: () -> Unit,
     onRecordatorioClick: (Int) -> Unit,
     onReintentar: () -> Unit,
@@ -211,6 +212,17 @@ fun PantallaListado(
                             Switch(
                                 checked = preferencias.ocultarCompletados,
                                 onCheckedChange = onOcultarCompletadosChange
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Sincronización automática")
+                            Switch(
+                                checked = preferencias.sincronizacionAutomatica,
+                                onCheckedChange = onSincronizacionAutomaticaChange
                             )
                         }
                     }

@@ -44,7 +44,7 @@ class RecordatoriosEnMemoriaRepository(
         recordatorios.value = lista
     }
 
-    override suspend fun sincronizarPendientes() {
+    override suspend fun sincronizarPendientes(forzar: Boolean) {
         // Sin fuente remota configurada.
     }
 }

@@ -22,6 +22,7 @@ class PreferenciasDataStore(private val context: Context) : RepositorioPreferenc
         val TEMA_OSCURO = booleanPreferencesKey("tema_oscuro")
         val ORDENAR_POR_PRIORIDAD = booleanPreferencesKey("ordenar_por_prioridad")
         val OCULTAR_COMPLETADOS = booleanPreferencesKey("ocultar_completados")
+        val SINCRONIZACION_AUTOMATICA = booleanPreferencesKey("sincronizacion_automatica")
     }
 
     // Exposición reactiva mediante Flow transformando los datos al modelo propio
@@ -38,20 +39,33 @@ class PreferenciasDataStore(private val context: Context) : RepositorioPreferenc
             PreferenciasUsuario(
                 temaOscuro = preferences[Claves.TEMA_OSCURO] ?: false,
                 ordenarPorPrioridad = preferences[Claves.ORDENAR_POR_PRIORIDAD] ?: false,
-                ocultarCompletados = preferences[Claves.OCULTAR_COMPLETADOS] ?: false
+                ocultarCompletados = preferences[Claves.OCULTAR_COMPLETADOS] ?: false,
+                sincronizacionAutomatica = preferences[Claves.SINCRONIZACION_AUTOMATICA] ?: true
             )
         }
 
     // Funciones de modificación suspendidas (atómicas mediante edit)
     override suspend fun setTemaOscuro(activo: Boolean) {
-        context.dataStore.edit { it[Claves.TEMA_OSCURO] = activo }
+        context.dataStore.edit {
+            it[Claves.TEMA_OSCURO] = activo
+        }
     }
 
     override suspend fun setOrdenarPorPrioridad(activo: Boolean) {
-        context.dataStore.edit { it[Claves.ORDENAR_POR_PRIORIDAD] = activo }
+        context.dataStore.edit {
+            it[Claves.ORDENAR_POR_PRIORIDAD] = activo
+        }
     }
 
     override suspend fun setOcultarCompletados(activo: Boolean) {
-        context.dataStore.edit { it[Claves.OCULTAR_COMPLETADOS] = activo }
+        context.dataStore.edit {
+            it[Claves.OCULTAR_COMPLETADOS] = activo
+        }
+    }
+
+    override suspend fun setSincronizacionAutomatica(activa: Boolean) {
+        context.dataStore.edit {
+            it[Claves.SINCRONIZACION_AUTOMATICA] = activa
+        }
     }
 }

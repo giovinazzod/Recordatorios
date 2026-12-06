@@ -7,4 +7,5 @@ interface RepositorioPreferencias {
     suspend fun setTemaOscuro(activo: Boolean)
     suspend fun setOrdenarPorPrioridad(activo: Boolean)
     suspend fun setOcultarCompletados(activo: Boolean)
+    suspend fun setSincronizacionAutomatica(activa: Boolean)
 }

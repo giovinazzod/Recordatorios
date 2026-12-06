@@ -9,10 +9,13 @@ import com.example.recordatorios.data.remote.RecordatorioRemoteDataSource
 import com.example.recordatorios.data.remote.toDto
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import com.example.recordatorios.data.preferencias.RepositorioPreferencias
+import kotlinx.coroutines.flow.first
 
 // Implementación del repositorio con persistencia en SQLite mediante Room
 class RepositorioRoom(
-    private val dao: RecordatorioDao
+    private val dao: RecordatorioDao,
+    private val repositorioPreferencias: RepositorioPreferencias
 ) : RecordatoriosRepository {
 
     private var fuenteRemota: RecordatorioRemoteDataSource? = null
@@ -65,8 +68,16 @@ class RepositorioRoom(
         }
     }
 
-    override suspend fun sincronizarPendientes() {
+    override suspend fun sincronizarPendientes(forzar: Boolean) {
         mutexSincronizacion.withLock {
+            if (!forzar) {
+                val preferencias = repositorioPreferencias.preferencias.first()
+
+                if (!preferencias.sincronizacionAutomatica) {
+                    return@withLock
+                }
+            }
+
             val remoto = fuenteRemota ?: return@withLock
 
             for (entidad in dao.pendientes()) {
