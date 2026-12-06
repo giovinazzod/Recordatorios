@@ -20,6 +20,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 // Administra el estado de la pantalla y sobrevive a los cambios de configuración como la rotación
 class RecordatoriosViewModel(
@@ -45,6 +49,12 @@ class RecordatoriosViewModel(
         // Al crearse el ViewModel, inicia la carga automática de recordatorios
         cargarRecordatorios()
     }
+
+    private val _estadoSincronizacion =
+        MutableStateFlow(EstadoSincronizacion())
+
+    val estadoSincronizacion: StateFlow<EstadoSincronizacion> =
+        _estadoSincronizacion.asStateFlow()
 
     /**
      * Carga los recordatorios observando el flujo del repositorio.
@@ -179,6 +189,48 @@ class RecordatoriosViewModel(
         viewModelScope.launch {
             repositorio.eliminar(recordatorio)
             onExito()
+        }
+    }
+
+    fun sincronizarRecordatorios(forzar: Boolean = true) {
+        if (_estadoSincronizacion.value.enCurso) return
+
+        viewModelScope.launch {
+            _estadoSincronizacion.value = EstadoSincronizacion(enCurso = true)
+
+            try {
+                repositorio.sincronizarPendientes(forzar)
+
+                _estadoSincronizacion.value = EstadoSincronizacion(
+                    mensaje = "Sincronización completada."
+                )
+            } catch (error: HttpException) {
+                val mensaje = when (error.code()) {
+                    in 400..499 ->
+                        "El servicio rechazó la solicitud (HTTP ${error.code()})."
+                    in 500..599 ->
+                        "El servicio informó un error (HTTP ${error.code()})."
+                    else ->
+                        "Respuesta HTTP ${error.code()}."
+                }
+                _estadoSincronizacion.value =
+                    EstadoSincronizacion(mensaje = mensaje, esError = true)
+            } catch (_: SocketTimeoutException) {
+                _estadoSincronizacion.value = EstadoSincronizacion(
+                    mensaje = "Se agotó el tiempo de espera. Los datos locales se conservaron.",
+                    esError = true
+                )
+            } catch (_: UnknownHostException) {
+                _estadoSincronizacion.value = EstadoSincronizacion(
+                    mensaje = "No se pudo conectar con el servicio. Los datos locales se conservaron.",
+                    esError = true
+                )
+            } catch (_: IOException) {
+                _estadoSincronizacion.value = EstadoSincronizacion(
+                    mensaje = "Falló la conexión. Los datos locales se conservaron.",
+                    esError = true
+                )
+            }
         }
     }
 }

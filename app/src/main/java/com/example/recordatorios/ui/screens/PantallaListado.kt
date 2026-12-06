@@ -43,6 +43,10 @@ import com.example.recordatorios.ui.components.EstadoCarga
 import com.example.recordatorios.ui.components.EstadoError
 import com.example.recordatorios.ui.components.EstadoVacio
 import com.example.recordatorios.ui.components.TarjetaRecordatorio
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import com.example.recordatorios.ui.viewmodel.EstadoSincronizacion
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,12 +62,25 @@ fun PantallaListado(
     onReintentar: () -> Unit,
     onSimularVacio: () -> Unit = {},
     onSimularError: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    estadoSincronizacion: EstadoSincronizacion,
+    onSincronizar: () -> Unit
 ) {
     var menuAbierto by remember { mutableStateOf(false) }
     var dialogoAjustesAbierto by remember { mutableStateOf(false) }
 
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(estadoSincronizacion.mensaje) {
+        estadoSincronizacion.mensaje?.let { mensaje ->
+            snackbarHostState.showSnackbar(mensaje)
+        }
+    }
+
     Scaffold(
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState)
+        },
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
@@ -88,6 +105,22 @@ fun PantallaListado(
                         expanded = menuAbierto,
                         onDismissRequest = { menuAbierto = false }
                     ) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    if (estadoSincronizacion.enCurso) {
+                                        "Sincronizando..."
+                                    } else {
+                                        "Sincronizar ahora"
+                                    }
+                                )
+                            },
+                            enabled = !estadoSincronizacion.enCurso,
+                            onClick = {
+                                menuAbierto = false
+                                onSincronizar()
+                            }
+                        )
                         DropdownMenuItem(
                             text = { Text("Recargar lista original") },
                             onClick = {

@@ -38,6 +38,7 @@ fun AppNavHost(
         composable(route = "listado") {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val prefs by viewModel.preferencias.collectAsStateWithLifecycle()
+            val estadoSincronizacion by viewModel.estadoSincronizacion.collectAsStateWithLifecycle()
 
             PantallaListado(
                 estado = uiState,
@@ -50,7 +51,9 @@ fun AppNavHost(
                 onRecordatorioClick = { id -> navController.navigate("detalle/$id") },
                 onReintentar = { viewModel.recargar() },
                 onSimularVacio = { viewModel.simularVacio() },
-                onSimularError = { viewModel.simularError() }
+                onSimularError = { viewModel.simularError() },
+                estadoSincronizacion = estadoSincronizacion,
+                onSincronizar = { viewModel.sincronizarRecordatorios(forzar = true) }
             )
         }
 
