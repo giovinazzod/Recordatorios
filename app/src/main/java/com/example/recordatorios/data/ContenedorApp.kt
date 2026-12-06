@@ -5,6 +5,9 @@ import com.example.recordatorios.data.local.AppDatabase
 import com.example.recordatorios.data.local.crearBase
 import com.example.recordatorios.data.preferencias.PreferenciasDataStore
 import com.example.recordatorios.data.preferencias.RepositorioPreferencias
+import com.example.recordatorios.data.remote.RecordatorioApiService
+import com.example.recordatorios.data.remote.RetrofitClient
+import com.example.recordatorios.data.remote.RetrofitRecordatorioRemoteDataSource
 
 // Proveedor centralizado de dependencias para desacoplar la creación de instancias
 object ContenedorApp {
@@ -21,9 +24,18 @@ object ContenedorApp {
         val appContext = context.applicationContext
         baseDeDatos = crearBase(appContext)
         preferencias = PreferenciasDataStore(appContext)
-        repositorio = RepositorioRoom(
+        val repositorioRoom = RepositorioRoom(
             dao = baseDeDatos.recordatorioDao(),
             repositorioPreferencias = preferencias
         )
+
+        val api = RetrofitClient.retrofit
+            .create(RecordatorioApiService::class.java)
+
+        repositorioRoom.configurarFuenteRemota(
+            RetrofitRecordatorioRemoteDataSource(api)
+        )
+
+        repositorio = repositorioRoom
     }
 }
