@@ -5,11 +5,24 @@ import com.example.recordatorios.data.local.SyncStatus
 import com.example.recordatorios.model.Recordatorio
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import com.example.recordatorios.data.remote.RecordatorioRemoteDataSource
+import com.example.recordatorios.data.remote.toDto
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-// Implementacion del repositorio con persistencia en SQLite mediante Room
+// Implementación del repositorio con persistencia en SQLite mediante Room
 class RepositorioRoom(
     private val dao: RecordatorioDao
 ) : RecordatoriosRepository {
+
+    private var fuenteRemota: RecordatorioRemoteDataSource? = null
+
+    //El Mutex evita que dos llamadas procesen la misma lista de pendientes al mismo tiempo
+    private val mutexSincronizacion = Mutex()
+
+    fun configurarFuenteRemota(fuente: RecordatorioRemoteDataSource) {
+        fuenteRemota = fuente
+    }
 
     // Emite reactivamente la lista de recordatorios transformados a modelo de dominio
     override fun observarRecordatorios(): Flow<List<Recordatorio>> =
@@ -49,6 +62,46 @@ class RepositorioRoom(
             dao.actualizar(
                 existente.copy(syncStatus = SyncStatus.PENDING_DELETE)
             )
+        }
+    }
+
+    override suspend fun sincronizarPendientes() {
+        mutexSincronizacion.withLock {
+            val remoto = fuenteRemota ?: return@withLock
+
+            for (entidad in dao.pendientes()) {
+                when (entidad.syncStatus) {
+                    SyncStatus.PENDING_DELETE -> {
+                        val idRemoto = entidad.remoteId?.toIntOrNull()
+
+                        if (idRemoto == null) {
+                            dao.eliminarPorId(entidad.id)
+                        } else {
+                            remoto.eliminar(idRemoto)
+                            dao.eliminarPorId(entidad.id)
+                        }
+                    }
+
+                    SyncStatus.PENDING,
+                    SyncStatus.ERROR -> {
+                        val dtoEnviado = entidad.aDominio().toDto()
+                        val respuesta = remoto.sincronizar(dtoEnviado)
+
+                        check(respuesta.id == dtoEnviado.id) {
+                            "El servidor devolvió un ID distinto al del recordatorio."
+                        }
+
+                        dao.actualizar(
+                            entidad.copy(
+                                remoteId = respuesta.id.toString(),
+                                syncStatus = SyncStatus.SYNCED
+                            )
+                        )
+                    }
+
+                    SyncStatus.SYNCED -> Unit
+                }
+            }
         }
     }
 }

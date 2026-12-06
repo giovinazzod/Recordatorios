@@ -11,4 +11,6 @@ interface RecordatoriosRepository {
     suspend fun guardar(recordatorio: Recordatorio)
 
     suspend fun eliminar(recordatorio: Recordatorio)
+
+    suspend fun sincronizarPendientes()
 }

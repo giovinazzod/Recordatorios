@@ -43,4 +43,8 @@ class RecordatoriosEnMemoriaRepository(
     fun establecerRecordatorios(lista: List<Recordatorio>) {
         recordatorios.value = lista
     }
+
+    override suspend fun sincronizarPendientes() {
+        // Sin fuente remota configurada.
+    }
 }
