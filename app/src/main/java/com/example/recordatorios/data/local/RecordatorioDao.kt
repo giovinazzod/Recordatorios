@@ -43,6 +43,17 @@ interface RecordatorioDao {
     @Query("SELECT * FROM recordatorios WHERE sync_status != 'SYNCED' ORDER BY fecha_creacion ASC")
     suspend fun pendientes(): List<RecordatorioEntity>
 
+    // Marcar un registro como sincronizado sin sobrescribir sus otros datos
+    @Query("""
+        UPDATE recordatorios
+        SET sync_status = :nuevoEstado
+        WHERE id = :id
+    """)
+    suspend fun actualizarEstadoSincronizacion(
+        id: Int,
+        nuevoEstado: SyncStatus
+    ): Int
+
     // Busqueda por ID remoto para prevenir inserciones duplicadas al sincronizar
     @Query("SELECT * FROM recordatorios WHERE remote_id = :remoteId")
     suspend fun buscarPorRemoteId(remoteId: String): RecordatorioEntity?
