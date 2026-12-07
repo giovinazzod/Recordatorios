@@ -11,6 +11,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.example.recordatorios.data.preferencias.RepositorioPreferencias
 import kotlinx.coroutines.flow.first
+import com.example.recordatorios.data.remote.IFirebaseReminderDataSource
+import com.example.recordatorios.data.remote.toDomain
 
 // Implementación del repositorio con persistencia en SQLite mediante Room
 class RepositorioRoom(
@@ -19,6 +21,12 @@ class RepositorioRoom(
 ) : RecordatoriosRepository {
 
     private var fuenteRemota: RecordatorioRemoteDataSource? = null
+
+    private var fuenteFirebase: IFirebaseReminderDataSource? = null
+
+    fun configurarFuenteFirebase(fuente: IFirebaseReminderDataSource) {
+        fuenteFirebase = fuente
+    }
 
     //El Mutex evita que dos llamadas procesen la misma lista de pendientes al mismo tiempo
     private val mutexSincronizacion = Mutex()
@@ -66,6 +74,27 @@ class RepositorioRoom(
                 existente.copy(syncStatus = SyncStatus.PENDING_DELETE)
             )
         }
+    }
+
+    override suspend fun obtenerRecordatoriosCloud(): List<Recordatorio> {
+        val remoto = fuenteFirebase
+            ?: throw IllegalStateException("Firebase no está inicializado.")
+
+        return remoto.obtenerTodos().map { it.toDomain() }
+    }
+
+    override suspend fun guardarRecordatorioCloud(recordatorio: Recordatorio) {
+        val remoto = fuenteFirebase
+            ?: throw IllegalStateException("Firebase no está inicializado.")
+
+        remoto.guardar(recordatorio.toDto())
+    }
+
+    override suspend fun eliminarRecordatorioCloud(id: Int) {
+        val remoto = fuenteFirebase
+            ?: throw IllegalStateException("Firebase no está inicializado.")
+
+        remoto.eliminar(id)
     }
 
     override suspend fun sincronizarPendientes(forzar: Boolean) {

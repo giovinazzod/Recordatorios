@@ -8,6 +8,8 @@ import com.example.recordatorios.data.preferencias.RepositorioPreferencias
 import com.example.recordatorios.data.remote.RecordatorioApiService
 import com.example.recordatorios.data.remote.RetrofitClient
 import com.example.recordatorios.data.remote.RetrofitRecordatorioRemoteDataSource
+import com.example.recordatorios.data.remote.FirebaseReminderRemoteDataSource
+import com.example.recordatorios.data.remote.FirebaseServices
 
 // Proveedor centralizado de dependencias para desacoplar la creación de instancias
 object ContenedorApp {
@@ -34,6 +36,13 @@ object ContenedorApp {
 
         repositorioRoom.configurarFuenteRemota(
             RetrofitRecordatorioRemoteDataSource(api)
+        )
+
+        repositorioRoom.configurarFuenteFirebase(
+            FirebaseReminderRemoteDataSource(
+                auth = FirebaseServices.auth,
+                firestore = FirebaseServices.firestore
+            )
         )
 
         repositorio = repositorioRoom

@@ -13,4 +13,10 @@ interface RecordatoriosRepository {
     suspend fun eliminar(recordatorio: Recordatorio)
 
     suspend fun sincronizarPendientes(forzar: Boolean = false)
+
+    suspend fun obtenerRecordatoriosCloud(): List<Recordatorio>
+
+    suspend fun guardarRecordatorioCloud(recordatorio: Recordatorio)
+
+    suspend fun eliminarRecordatorioCloud(id: Int)
 }

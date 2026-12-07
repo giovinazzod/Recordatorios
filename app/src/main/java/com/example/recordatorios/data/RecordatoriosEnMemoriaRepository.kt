@@ -44,6 +44,24 @@ class RecordatoriosEnMemoriaRepository(
         recordatorios.value = lista
     }
 
+    override suspend fun obtenerRecordatoriosCloud(): List<Recordatorio> {
+        throw UnsupportedOperationException(
+            "El repositorio en memoria no implementa operaciones cloud."
+        )
+    }
+
+    override suspend fun guardarRecordatorioCloud(recordatorio: Recordatorio) {
+        throw UnsupportedOperationException(
+            "El repositorio en memoria no implementa operaciones cloud."
+        )
+    }
+
+    override suspend fun eliminarRecordatorioCloud(id: Int) {
+        throw UnsupportedOperationException(
+            "El repositorio en memoria no implementa operaciones cloud."
+        )
+    }
+
     override suspend fun sincronizarPendientes(forzar: Boolean) {
         // Sin fuente remota configurada.
     }
