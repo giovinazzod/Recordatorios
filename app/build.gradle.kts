@@ -79,7 +79,7 @@ dependencies {
     implementation(libs.okhttp.logging.interceptor)
 
     // Firebase
-    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation(platform("com.google.firebase:firebase-bom:34.4.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
 }
