@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -28,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -203,7 +205,11 @@ fun PantallaCreacion(
                         }
                     },
                     modifier = Modifier.weight(1f),
-                    enabled = esFormularioValido && !guardando
+                    enabled = esFormularioValido && !guardando,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF198754),
+                        contentColor = Color.White
+                    )
                 ) {
                     Text(
                         when {
