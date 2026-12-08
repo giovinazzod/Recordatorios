@@ -27,7 +27,8 @@ import com.example.recordatorios.ui.viewmodel.RecordatoriosViewModel
 fun AppNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
-    viewModel: RecordatoriosViewModel = viewModel()
+    viewModel: RecordatoriosViewModel = viewModel(),
+    onCerrarSesion: () -> Unit
 ) {
     NavHost(
         navController = navController,
@@ -53,7 +54,8 @@ fun AppNavHost(
                 onSimularVacio = { viewModel.simularVacio() },
                 onSimularError = { viewModel.simularError() },
                 estadoSincronizacion = estadoSincronizacion,
-                onSincronizar = { viewModel.sincronizarRecordatorios(forzar = true) }
+                onSincronizar = { viewModel.sincronizarRecordatorios(forzar = true) },
+                onCerrarSesion = onCerrarSesion
             )
         }
 

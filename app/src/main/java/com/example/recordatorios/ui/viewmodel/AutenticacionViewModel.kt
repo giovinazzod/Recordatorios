@@ -12,7 +12,8 @@ data class AutenticacionUiState(
     val crearCuenta: Boolean = false,
     val cargando: Boolean = false,
     val error: String? = null,
-    val sesionActiva: Boolean = false
+    val sesionActiva: Boolean = false,
+    val sesionVerificada: Boolean = false
 )
 
 class AutenticacionViewModel : ViewModel() {
@@ -24,7 +25,8 @@ class AutenticacionViewModel : ViewModel() {
 
     private val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
         _uiState.value = _uiState.value.copy(
-            sesionActiva = firebaseAuth.currentUser != null
+            sesionActiva = firebaseAuth.currentUser != null,
+            sesionVerificada = true
         )
     }
 
