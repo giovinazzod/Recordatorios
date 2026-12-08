@@ -26,6 +26,14 @@ interface RecordatorioDao {
 
     @Query("""
         SELECT * FROM recordatorios
+        WHERE usuarioUid = :uid
+    """)
+    suspend fun obtenerTodosParaSincronizacion(
+        uid: String
+    ): List<RecordatorioEntity>
+
+    @Query("""
+        SELECT * FROM recordatorios
         WHERE id = :id AND usuarioUid = :uid AND eliminado = 0
     """)
     fun observarPorId(id: Int, uid: String): Flow<RecordatorioEntity?>
@@ -100,9 +108,10 @@ interface RecordatorioDao {
     """)
     suspend fun obtenerMaximoId(uid: String): Int?
 
+
     @Query("""
         UPDATE recordatorios
-        SET usuarioUid = :uid
+        SET usuarioUid = :uid, sync_status = 'PENDING'
         WHERE usuarioUid = ''
     """)
     suspend fun asignarRegistrosAnteriores(uid: String)

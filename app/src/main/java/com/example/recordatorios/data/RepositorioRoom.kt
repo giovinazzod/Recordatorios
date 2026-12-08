@@ -1,7 +1,6 @@
 package com.example.recordatorios.data
 
 import com.example.recordatorios.data.local.RecordatorioDao
-import com.example.recordatorios.data.local.RecordatorioEntity
 import com.example.recordatorios.data.local.SyncStatus
 import com.example.recordatorios.data.preferencias.RepositorioPreferencias
 import com.example.recordatorios.data.remote.FirebaseServices
@@ -120,12 +119,29 @@ class RepositorioRoom(
                 }
             }
 
-            // Después descargamos los datos remotos de esta cuenta.
-            for (dto in remoto.obtenerTodos()) {
+            // Descargamos los datos remotos de esta cuenta.
+            val recordatoriosRemotos = remoto.obtenerTodos()
+            val idsRemotos = recordatoriosRemotos.map { it.id }.toSet()
+
+// Quitamos de Room los registros sincronizados que ya no existen en Firestore.
+// Los cambios locales pendientes se conservan.
+            for (local in dao.obtenerTodosParaSincronizacion(uid)) {
+                if (
+                    local.syncStatus == SyncStatus.SYNCED &&
+                    !local.eliminado &&
+                    local.id !in idsRemotos
+                ) {
+                    dao.eliminarDefinitivamente(local.id, uid)
+                }
+            }
+
+            // Incorporamos o actualizamos los registros recibidos.
+            for (dto in recordatoriosRemotos) {
                 val local = dao.obtenerPorId(dto.id, uid)
 
                 // No pisamos una modificación local que todavía esté pendiente.
-                if (local == null ||
+                if (
+                    local == null ||
                     (local.syncStatus == SyncStatus.SYNCED && !local.eliminado)
                 ) {
                     val entidad = dto.toDomain().aEntity(
