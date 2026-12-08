@@ -212,30 +212,11 @@ class RecordatoriosViewModel(
                 _estadoSincronizacion.value = EstadoSincronizacion(
                     mensaje = "Sincronización completada."
                 )
-            } catch (error: HttpException) {
-                val mensaje = when (error.code()) {
-                    in 400..499 ->
-                        "El servicio rechazó la solicitud (HTTP ${error.code()})."
-                    in 500..599 ->
-                        "El servicio informó un error (HTTP ${error.code()})."
-                    else ->
-                        "Respuesta HTTP ${error.code()}."
-                }
-                _estadoSincronizacion.value =
-                    EstadoSincronizacion(mensaje = mensaje, esError = true)
-            } catch (_: SocketTimeoutException) {
+            } catch (cancelado: kotlinx.coroutines.CancellationException) {
+                throw cancelado
+            } catch (_: Exception) {
                 _estadoSincronizacion.value = EstadoSincronizacion(
-                    mensaje = "Se agotó el tiempo de espera. Los datos locales se conservaron.",
-                    esError = true
-                )
-            } catch (_: UnknownHostException) {
-                _estadoSincronizacion.value = EstadoSincronizacion(
-                    mensaje = "No se pudo conectar con el servicio. Los datos locales se conservaron.",
-                    esError = true
-                )
-            } catch (_: IOException) {
-                _estadoSincronizacion.value = EstadoSincronizacion(
-                    mensaje = "Falló la conexión. Los datos locales se conservaron.",
+                    mensaje = "No se pudo completar la sincronización. Los datos locales se conservaron.",
                     esError = true
                 )
             }
