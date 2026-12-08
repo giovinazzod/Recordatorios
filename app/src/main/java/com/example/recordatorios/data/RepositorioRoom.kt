@@ -1,145 +1,142 @@
 package com.example.recordatorios.data
 
 import com.example.recordatorios.data.local.RecordatorioDao
+import com.example.recordatorios.data.local.RecordatorioEntity
 import com.example.recordatorios.data.local.SyncStatus
-import com.example.recordatorios.model.Recordatorio
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
-import com.example.recordatorios.data.remote.RecordatorioRemoteDataSource
-import com.example.recordatorios.data.remote.toDto
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import com.example.recordatorios.data.preferencias.RepositorioPreferencias
-import kotlinx.coroutines.flow.first
+import com.example.recordatorios.data.remote.FirebaseServices
 import com.example.recordatorios.data.remote.IFirebaseReminderDataSource
 import com.example.recordatorios.data.remote.toDomain
+import com.example.recordatorios.data.remote.toDto
+import com.example.recordatorios.model.Recordatorio
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-// Implementación del repositorio con persistencia en SQLite mediante Room
 class RepositorioRoom(
     private val dao: RecordatorioDao,
     private val repositorioPreferencias: RepositorioPreferencias
 ) : RecordatoriosRepository {
 
-    private var fuenteRemota: RecordatorioRemoteDataSource? = null
-
     private var fuenteFirebase: IFirebaseReminderDataSource? = null
+    private val mutexSincronizacion = Mutex()
 
     fun configurarFuenteFirebase(fuente: IFirebaseReminderDataSource) {
         fuenteFirebase = fuente
     }
 
-    //El Mutex evita que dos llamadas procesen la misma lista de pendientes al mismo tiempo
-    private val mutexSincronizacion = Mutex()
+    private fun obtenerUid(): String =
+        FirebaseServices.auth.currentUser?.uid
+            ?: throw IllegalStateException("Debés iniciar sesión para acceder a tus recordatorios.")
 
-    fun configurarFuenteRemota(fuente: RecordatorioRemoteDataSource) {
-        fuenteRemota = fuente
-    }
+    private fun obtenerFuenteFirebase(): IFirebaseReminderDataSource =
+        fuenteFirebase
+            ?: throw IllegalStateException("Firebase no está inicializado.")
 
-    // Emite reactivamente la lista de recordatorios transformados a modelo de dominio
-    override fun observarRecordatorios(): Flow<List<Recordatorio>> =
-        dao.observarTodos().map { lista ->
+    override fun observarRecordatorios(): Flow<List<Recordatorio>> {
+        val uid = FirebaseServices.auth.currentUser?.uid
+            ?: return flowOf(emptyList<Recordatorio>())
+
+        return dao.observarTodos(uid).map { lista ->
             lista.map { it.aDominio() }
         }
+    }
 
     override suspend fun obtenerPorId(id: Int): Recordatorio? {
-        return dao.obtenerPorId(id)?.aDominio()
+        val uid = FirebaseServices.auth.currentUser?.uid ?: return null
+        return dao.obtenerPorId(id, uid)?.aDominio()
     }
 
     override suspend fun guardar(recordatorio: Recordatorio) {
-        val existente = if (recordatorio.id > 0) {
-            dao.obtenerPorId(recordatorio.id)
+        val uid = obtenerUid()
+        val id = if (recordatorio.id > 0) {
+            recordatorio.id
         } else {
-            null
+            (dao.obtenerMaximoId(uid) ?: 0) + 1
         }
 
-        val entidad = recordatorio.aEntity(
+        val existente = dao.obtenerPorId(id, uid)
+        val entidad = recordatorio.copy(id = id).aEntity(
             syncStatus = SyncStatus.PENDING,
             remoteId = existente?.remoteId
+        ).copy(
+            usuarioUid = uid,
+            eliminado = false
         )
 
-        if (recordatorio.id == 0) {
-            dao.insertar(entidad)
-        } else {
-            dao.actualizar(entidad)
-        }
+        // Room conserva primero el cambio local. Firestore se actualiza después.
+        dao.insertar(entidad)
     }
 
     override suspend fun eliminar(recordatorio: Recordatorio) {
-        val existente = dao.obtenerPorId(recordatorio.id) ?: return
+        val uid = FirebaseServices.auth.currentUser?.uid ?: return
+        val existente = dao.obtenerPorId(recordatorio.id, uid) ?: return
 
-        if (existente.remoteId == null) {
-            dao.eliminarPorId(existente.id)
-        } else {
-            dao.actualizar(
-                existente.copy(syncStatus = SyncStatus.PENDING_DELETE)
-            )
-        }
+        // Se oculta localmente y queda pendiente de eliminarse en Firestore.
+        dao.marcarEliminado(existente.id, uid)
     }
 
-    override suspend fun obtenerRecordatoriosCloud(): List<Recordatorio> {
-        val remoto = fuenteFirebase
-            ?: throw IllegalStateException("Firebase no está inicializado.")
-
-        return remoto.obtenerTodos().map { it.toDomain() }
-    }
+    override suspend fun obtenerRecordatoriosCloud(): List<Recordatorio> =
+        obtenerFuenteFirebase().obtenerTodos().map { it.toDomain() }
 
     override suspend fun guardarRecordatorioCloud(recordatorio: Recordatorio) {
-        val remoto = fuenteFirebase
-            ?: throw IllegalStateException("Firebase no está inicializado.")
-
-        remoto.guardar(recordatorio.toDto())
+        obtenerFuenteFirebase().guardar(recordatorio.toDto())
     }
 
     override suspend fun eliminarRecordatorioCloud(id: Int) {
-        val remoto = fuenteFirebase
-            ?: throw IllegalStateException("Firebase no está inicializado.")
-
-        remoto.eliminar(id)
+        obtenerFuenteFirebase().eliminar(id)
     }
 
     override suspend fun sincronizarPendientes(forzar: Boolean) {
         mutexSincronizacion.withLock {
             if (!forzar) {
                 val preferencias = repositorioPreferencias.preferencias.first()
+                if (!preferencias.sincronizacionAutomatica) return@withLock
+            }
 
-                if (!preferencias.sincronizacionAutomatica) {
-                    return@withLock
+            val uid = FirebaseServices.auth.currentUser?.uid ?: return@withLock
+            val remoto = obtenerFuenteFirebase()
+
+            // Los registros anteriores a Firebase todavía no tenían propietario.
+            dao.asignarRegistrosAnteriores(uid)
+
+            // Primero enviamos las operaciones locales pendientes.
+            for (entidad in dao.pendientes(uid)) {
+                if (entidad.eliminado ||
+                    entidad.syncStatus == SyncStatus.PENDING_DELETE
+                ) {
+                    remoto.eliminar(entidad.id)
+                    dao.eliminarDefinitivamente(entidad.id, uid)
+                } else {
+                    remoto.guardar(entidad.aDominio().toDto())
+                    dao.actualizarEstadoSincronizacion(
+                        id = entidad.id,
+                        uid = uid,
+                        nuevoEstado = SyncStatus.SYNCED
+                    )
                 }
             }
 
-            val remoto = fuenteRemota ?: return@withLock
+            // Después descargamos los datos remotos de esta cuenta.
+            for (dto in remoto.obtenerTodos()) {
+                val local = dao.obtenerPorId(dto.id, uid)
 
-            for (entidad in dao.pendientes()) {
-                when (entidad.syncStatus) {
-                    SyncStatus.PENDING_DELETE -> {
-                        val idRemoto = entidad.remoteId?.toIntOrNull()
+                // No pisamos una modificación local que todavía esté pendiente.
+                if (local == null ||
+                    (local.syncStatus == SyncStatus.SYNCED && !local.eliminado)
+                ) {
+                    val entidad = dto.toDomain().aEntity(
+                        syncStatus = SyncStatus.SYNCED,
+                        remoteId = local?.remoteId
+                    ).copy(
+                        usuarioUid = uid,
+                        eliminado = false
+                    )
 
-                        if (idRemoto == null) {
-                            dao.eliminarPorId(entidad.id)
-                        } else {
-                            remoto.eliminar(idRemoto)
-                            dao.eliminarPorId(entidad.id)
-                        }
-                    }
-
-                    SyncStatus.PENDING,
-                    SyncStatus.ERROR -> {
-                        val dtoEnviado = entidad.aDominio().toDto()
-                        val respuesta = remoto.sincronizar(dtoEnviado)
-
-                        check(respuesta.id == dtoEnviado.id) {
-                            "El servidor devolvió un ID distinto al del recordatorio."
-                        }
-
-                        dao.actualizar(
-                            entidad.copy(
-                                remoteId = respuesta.id.toString(),
-                                syncStatus = SyncStatus.SYNCED
-                            )
-                        )
-                    }
-
-                    SyncStatus.SYNCED -> Unit
+                    dao.insertar(entidad)
                 }
             }
         }

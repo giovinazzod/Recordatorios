@@ -2,8 +2,6 @@ package com.example.recordatorios.data.local
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
-import androidx.room.Index
-import androidx.room.PrimaryKey
 
 // Estado de sincronización de cada registro para la estrategia local-first
 enum class SyncStatus {
@@ -16,11 +14,10 @@ enum class SyncStatus {
 // Representa la tabla de recordatorios en la base de datos local SQLite
 @Entity(
     tableName = "recordatorios",
-    indices = [Index(value = ["remote_id"], unique = true)]
+    primaryKeys = ["id", "usuarioUid"]
 )
 data class RecordatorioEntity(
-    @PrimaryKey(autoGenerate = true)
-    val id: Int = 0,
+    val id: Int,
     @ColumnInfo(name = "remote_id")
     val remoteId: String? = null,
     val titulo: String,
@@ -31,5 +28,7 @@ data class RecordatorioEntity(
     @ColumnInfo(name = "fecha_creacion")
     val fechaCreacion: Long = System.currentTimeMillis(),
     @ColumnInfo(name = "sync_status")
-    val syncStatus: SyncStatus = SyncStatus.PENDING
+    val syncStatus: SyncStatus = SyncStatus.PENDING,
+    val usuarioUid: String = "",
+    val eliminado: Boolean = false
 )

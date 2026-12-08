@@ -5,9 +5,6 @@ import com.example.recordatorios.data.local.AppDatabase
 import com.example.recordatorios.data.local.crearBase
 import com.example.recordatorios.data.preferencias.PreferenciasDataStore
 import com.example.recordatorios.data.preferencias.RepositorioPreferencias
-import com.example.recordatorios.data.remote.RecordatorioApiService
-import com.example.recordatorios.data.remote.RetrofitClient
-import com.example.recordatorios.data.remote.RetrofitRecordatorioRemoteDataSource
 import com.example.recordatorios.data.remote.FirebaseReminderRemoteDataSource
 import com.example.recordatorios.data.remote.FirebaseServices
 
@@ -29,13 +26,6 @@ object ContenedorApp {
         val repositorioRoom = RepositorioRoom(
             dao = baseDeDatos.recordatorioDao(),
             repositorioPreferencias = preferencias
-        )
-
-        val api = RetrofitClient.retrofit
-            .create(RecordatorioApiService::class.java)
-
-        repositorioRoom.configurarFuenteRemota(
-            RetrofitRecordatorioRemoteDataSource(api)
         )
 
         repositorioRoom.configurarFuenteFirebase(
