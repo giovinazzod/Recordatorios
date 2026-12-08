@@ -25,6 +25,8 @@ fun AuthGate(
         if (estado.sesionActiva) {
             recordatoriosViewModel.recargar()
             recordatoriosViewModel.sincronizarRecordatorios(forzar = false)
+        } else {
+            recordatoriosViewModel.limpiarEstadoDeSesion()
         }
     }
 
@@ -41,7 +43,10 @@ fun AuthGate(
         estado.sesionActiva -> {
             AppNavHost(
                 viewModel = recordatoriosViewModel,
-                onCerrarSesion = autenticacionViewModel::cerrarSesion
+                onCerrarSesion = {
+                    recordatoriosViewModel.limpiarEstadoDeSesion()
+                    autenticacionViewModel.cerrarSesion()
+                }
             )
         }
 

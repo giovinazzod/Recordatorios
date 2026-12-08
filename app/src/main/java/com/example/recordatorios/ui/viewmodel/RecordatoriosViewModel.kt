@@ -11,6 +11,7 @@ import com.example.recordatorios.model.EstadoRecordatorio
 import com.example.recordatorios.model.Prioridad
 import com.example.recordatorios.model.Recordatorio
 import com.example.recordatorios.ui.screens.RecordatoriosUiState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,10 +21,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import retrofit2.HttpException
-import java.io.IOException
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
 
 // Administra el estado de la pantalla y sobrevive a los cambios de configuración como la rotación
 class RecordatoriosViewModel(
@@ -41,6 +38,8 @@ class RecordatoriosViewModel(
 
     private val _uiState = MutableStateFlow<RecordatoriosUiState>(RecordatoriosUiState.Cargando)
     val uiState: StateFlow<RecordatoriosUiState> = _uiState.asStateFlow()
+
+    private var observacionRecordatoriosJob: Job? = null
 
     private val _guardando = MutableStateFlow(false)
     val guardando: StateFlow<Boolean> = _guardando.asStateFlow()
@@ -62,9 +61,10 @@ class RecordatoriosViewModel(
      * Métodos auxiliares para probar los distintos estados de la interfaz
      */
     fun cargarRecordatorios(simularError: Boolean = false, simularVacio: Boolean = false) {
+        observacionRecordatoriosJob?.cancel()
         _uiState.update { RecordatoriosUiState.Cargando }
 
-        viewModelScope.launch {
+        observacionRecordatoriosJob = viewModelScope.launch {
             // Simulamos demora de red / tiempo de carga
             delay(400)
 
@@ -132,6 +132,13 @@ class RecordatoriosViewModel(
     fun recargar() = cargarRecordatorios()
     fun simularVacio() = cargarRecordatorios(simularVacio = true)
     fun simularError() = cargarRecordatorios(simularError = true)
+
+    fun limpiarEstadoDeSesion() {
+        observacionRecordatoriosJob?.cancel()
+        observacionRecordatoriosJob = null
+        _uiState.value = RecordatoriosUiState.Cargando
+        _estadoSincronizacion.value = EstadoSincronizacion()
+    }
 
     // Guarda un nuevo recordatorio mediante el repositorio y notifica el éxito.
     fun guardarRecordatorio(
