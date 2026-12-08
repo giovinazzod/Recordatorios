@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,19 +22,19 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.example.recordatorios.model.Recordatorio
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.example.recordatorios.model.Recordatorio
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -167,16 +169,24 @@ fun PantallaDetalle(
                     }
                 }
                 Button(
-                    onClick = { mostrarConfirmacion = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Eliminar recordatorio")
-                }
-                Button(
                     onClick = onEditar,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFFFC107),
+                        contentColor = Color(0xFF212121)
+                    )
                 ) {
                     Text("Editar recordatorio")
+                }
+                Button(
+                    onClick = { mostrarConfirmacion = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFB3261E),
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text("Eliminar recordatorio")
                 }
             } else {
                 // Si el ID recibido no corresponda a ningún registro
@@ -207,7 +217,10 @@ fun PantallaDetalle(
                     onClick = {
                         mostrarConfirmacion = false
                         onEliminar()
-                    }
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = Color(0xFFB3261E)
+                    )
                 ) {
                     Text("Eliminar")
                 }
